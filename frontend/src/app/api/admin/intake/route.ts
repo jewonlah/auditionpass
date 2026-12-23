@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidateAuditions } from "@/lib/audition/invalidate";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
+
+export const maxDuration = 30;
 
 // 인테이크 면 (39 §1 ⑤): 가공 잔여물(agent_queue, 017) + 출처 후보(source_candidates, 011).
 // 쓰기는 최소한만 — 잔여물 격리 이동·처리 표시, 후보 승인·거절.
@@ -119,6 +122,7 @@ export async function POST(req: Request) {
       if (qError) {
         return NextResponse.json({ error: `격리 실패: ${qError.message}` }, { status: 500 });
       }
+      revalidateAuditions([audition.id]);
       await supabase.from("admin_actions").insert({
         actor_email: admin,
         action: "quarantine",

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { unwrapOnboardingReturnTo } from "@/lib/utils";
+import { fetchWithTimeout } from "@/lib/supabase/fetch";
 
 // Next.js 16: middleware 컨벤션이 proxy로 개명됨 (기능 동일)
 const PROTECTED_ROUTES = ["/home", "/applications", "/profile", "/portfolio", "/my", "/admin", "/onboarding"];
@@ -25,6 +26,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: fetchWithTimeout },
       cookies: {
         getAll() {
           return request.cookies.getAll();

@@ -15,3 +15,10 @@ export function searchFilter(value: string): string | null {
   const quoted = `"${pattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   return `title.ilike.${quoted},company.ilike.${quoted}`;
 }
+
+const CACHEABLE_FILTERS: readonly string[] = ["전체", "원클릭지원", "사이트지원", ...PROFILE_GENRES];
+
+/** 검색어 없는 알려진 필터만 캐시한다 — 임의 쿼리 문자열이 캐시 키를 무한히 만들지 못하게. */
+export function isCacheableList(search: string, filter: string): boolean {
+  return !search && CACHEABLE_FILTERS.includes(filter);
+}

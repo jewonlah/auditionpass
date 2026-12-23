@@ -3,10 +3,9 @@ import { Building2, Calendar, Clock, ExternalLink, Tag } from "lucide-react";
 import { DescriptionRenderer } from "@/components/audition/DescriptionRenderer";
 import { TrustBadge } from "@/components/audition/TrustBadge";
 import { AuditionActions, BackButton } from "@/components/audition/AuditionActions";
-import { createServiceRoleClient } from "@/lib/supabase/service";
+import { getAuditionDetail } from "@/lib/audition/detail";
 import { stripSourceNote } from "@/lib/audition/description";
 import { formatDday, getDday, formatDate } from "@/lib/utils";
-import type { Audition } from "@/types";
 
 /**
  * 공고 상세 — 서버 렌더 (2026-08-28 전환).
@@ -20,26 +19,16 @@ import type { Audition } from "@/types";
  */
 export const revalidate = 600;
 
+// 빈 배열이라도 있어야 런타임 ISR 이 켜진다. 없으면 revalidate 가 있어도 요청마다 렌더된다.
+export async function generateStaticParams() {
+  return [];
+}
+
 const GENRE_COLORS: Record<string, string> = {
   배우: "bg-red-50 text-red-700 border border-red-200",
   모델: "bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200",
   기타: "bg-slate-100 text-slate-600 border border-slate-200",
 };
-
-async function getAudition(id: string): Promise<Audition | null> {
-  // 상세는 공개 페이지다. RLS 정책에 걸려 빈 페이지가 나가는 일이 없도록 서비스 클라이언트로
-  // 읽되, 노출하는 필드는 화면에 쓰는 것으로 한정한다(apply_email 은 절대 내보내지 않는다 — 36 §4).
-  const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
-    .from("public_auditions")
-    .select(
-      "id,title,company,genre,deadline,description,requirements,source_url,source_name,apply_type,application_ready,oneclick_blocked,is_active,quality_score,review_status,created_at"
-    )
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error("공고를 불러오지 못했습니다.", { cause: error });
-  return (data as Audition | null) ?? null;
-}
 
 export default async function AuditionDetailPage({
   params,
@@ -47,7 +36,7 @@ export default async function AuditionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const audition = await getAudition(id);
+  const audition = await getAuditionDetail(id);
 
   // 404 를 명확히 돌려줘야 색인에서 빠진다. 예전에는 200 + "찾을 수 없습니다" 였다.
   if (!audition) notFound();

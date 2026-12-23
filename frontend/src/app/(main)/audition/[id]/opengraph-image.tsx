@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
-import { createClient } from "@supabase/supabase-js";
+import { getAuditionDetail } from "@/lib/audition/detail";
 import { loadGoogleFont } from "@/lib/og/font";
 
+export const maxDuration = 30;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "오디션 공고 — 오디션패스";
@@ -34,22 +35,16 @@ export default async function Image({ params }: Props) {
   let genre = "오디션";
   let deadline: string | null = null;
 
+  let found = false;
+
   try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
-    const { data } = await supabase
-      .from("public_auditions")
-      .select("title, company, genre, deadline")
-      .eq("id", id)
-      .single();
+    const data = await getAuditionDetail(id);
     if (data) {
       title = data.title || title;
       company = data.company;
       genre = data.genre || genre;
       deadline = data.deadline;
+      found = true;
     }
   } catch {
     // 조회 실패 시 기본값으로 렌더
@@ -184,6 +179,13 @@ export default async function Image({ params }: Props) {
     ),
     {
       ...size,
+      // 크롤러가 반복 요청해도 CDN 에서 끝나게 한다. 조회 실패·없는 글의 기본 이미지는 짧게.
+      // 내린 글의 제목이 오래 남지 않도록 stale-while-revalidate 는 쓰지 않는다.
+      headers: {
+        "Cache-Control": found
+          ? "public, s-maxage=3600"
+          : "public, s-maxage=60",
+      },
       fonts: [
         { name: "Noto Sans KR", data: bold, weight: 900, style: "normal" },
         { name: "Noto Sans KR", data: regular, weight: 400, style: "normal" },

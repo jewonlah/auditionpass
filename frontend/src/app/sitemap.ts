@@ -2,12 +2,15 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { todayKST } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
+import { fetchWithTimeout } from "@/lib/supabase/fetch";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.auditionpass.co.kr";
 
 // 2026-09-20: 운영 응답이 9/13 빌드 산출물에 고정됨(Age > 7일).
 // 검색엔진 요청 시 현재 공개 공고를 조회한다. 실패를 빈/부분 사이트맵 200으로 숨기지 않는다.
+// 요청마다 DB 를 치지 않도록 CDN 캐시(1시간)는 next.config.ts 의 /sitemap.xml 헤더가 맡는다.
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 const PAGE = 1000;              // Supabase 한 번에 가져올 행 수
 const MAX_SITEMAP_URLS = 50000; // sitemaps.org 상한
@@ -73,7 +76,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { global: { fetch: fetchWithTimeout } }
     );
 
     const today = todayKST(); // UTC 사용 시 KST 자정~09시에 마감 공고가 sitemap에 잔류
@@ -128,7 +132,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { global: { fetch: fetchWithTimeout } }
     );
 
     const rows: { id: string; updated_at: string }[] = [];

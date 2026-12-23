@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 
+export const maxDuration = 30;
+
 // GET: 게시글 상세
 export async function GET(
   _request: NextRequest,

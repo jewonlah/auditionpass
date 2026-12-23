@@ -3,6 +3,8 @@ import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 import { fetchSourceHealth } from "@/lib/admin/sourceHealth";
 
+export const maxDuration = 30;
+
 // 출처 신뢰 해제(강등) — 36 §5 소스 중단 기준.
 // trusted_sources에서 제거하면 이후 신규 공고가 자동 게재 대신 pending으로 들어간다.
 // 이미 게재된 공고는 건드리지 않는다(내리려면 게시중지·suppression을 쓸 것).

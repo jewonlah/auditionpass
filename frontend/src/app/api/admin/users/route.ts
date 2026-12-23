@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 
+export const maxDuration = 30;
+
 // 가입자 현황 (2026-08-28 신설). 그전까지 "누가 가입했는지" 볼 화면이 없어
 // DB 를 직접 조회해야만 알 수 있었다.
 //

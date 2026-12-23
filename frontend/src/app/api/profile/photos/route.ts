@@ -6,6 +6,8 @@ import { cropRectangle } from "@/lib/profile/photos";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { withAccountFileOperation } from "@/lib/account/file-lifecycle";
 
+export const maxDuration = 30;
+
 // POST /api/profile/photos — 사진 업로드
 export async function POST(request: Request) {
   const supabase = await createServerClient();

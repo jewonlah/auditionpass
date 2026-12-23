@@ -53,6 +53,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// DB·외부 API 가 멈춰도 함수가 플랫폼 상한(300초)까지 매달리지 않게 한다.
+export const maxDuration = 30;
+
 export default function RootLayout({
   children,
 }: Readonly<{

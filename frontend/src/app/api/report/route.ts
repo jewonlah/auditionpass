@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { revalidateAuditions } from "@/lib/audition/invalidate";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { REASON_MAP, slaHours } from "@/lib/reports";
 import { syncReportsCount } from "@/lib/admin/reportsCount";
+
+export const maxDuration = 30;
 
 // 공고 신고 접수 (36 §4). 로그인 필수 — 중복·장난 신고를 막고 처리 결과를 돌려주기 위함.
 // 심각 4종은 접수 즉시 자동 조치: 원클릭 차단 + 검수 강등(pending), 비신뢰 출처면 비활성.
@@ -139,6 +142,9 @@ export async function POST(req: Request) {
     } catch {
       // 자동 조치·집계 실패해도 신고 접수 자체는 유효 — 어드민 큐에서 처리된다
     }
+
+    // 신고 수·자동 조치가 캐시된 화면에 바로 반영되게 한다
+    revalidateAuditions([body.auditionId]);
 
     return NextResponse.json({
       success: true,

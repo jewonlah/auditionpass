@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { createClient } from "@supabase/supabase-js";
+import { createPublicClient } from "@/lib/supabase/public";
 import { metaDescription } from "@/lib/audition/description";
 import { serializeJsonLd } from "@/lib/seo/jsonld";
 
@@ -14,18 +14,11 @@ interface Props {
 // 공개 페이지 — is_active=true는 RLS 공개 조회 정책 대상이라 anon 키로 충분하다.
 // service role 폴백은 삭제·비공개 글까지 그대로 읽어 메타·OG에 노출시키는 사고로
 // 이어졌다 (Codex 리뷰) — 여기서는 절대 쓰지 않는다.
-function getClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
 
   try {
-    const supabase = getClient();
+    const supabase = createPublicClient();
     const { data: post } = await supabase
       .from("community_posts")
       .select("title, content")
@@ -78,7 +71,7 @@ export default async function CommunityDetailLayout({ params, children }: Props)
   let jsonLd: Record<string, unknown> | null = null;
 
   try {
-    const supabase = getClient();
+    const supabase = createPublicClient();
     const { data: post } = await supabase
       .from("community_posts")
       .select(

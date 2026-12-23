@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { revalidateAuditions } from "@/lib/audition/invalidate";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 import { evaluateSingle } from "@/lib/admin/queue";
+
+export const maxDuration = 30;
 
 // 어드민 검수 액션 (39 §2): 승인 게이트는 서버에서 재판정해 강제한다.
 // - approve: SAFE 즉시 / CHECK는 confirmed=true 필요 / BLOCKED 403
@@ -94,6 +97,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: `복원 실패: ${revertError.message}` }, { status: 500 });
       }
 
+      revalidateAuditions([original.audition_id]);
+
       const { data: undoLog } = await supabase
         .from("admin_actions")
         .insert({
@@ -161,6 +166,7 @@ export async function POST(req: Request) {
             { status: 500 }
           );
         }
+        revalidateAuditions([winner.id]);
       }
 
       const prev = { review_status: loser.review_status, is_active: loser.is_active };
@@ -172,6 +178,8 @@ export async function POST(req: Request) {
       if (mergeError) {
         return NextResponse.json({ error: `병합 실패: ${mergeError.message}` }, { status: 500 });
       }
+
+      revalidateAuditions([loser.id]);
 
       const backfilled = Object.keys(backfill);
       const { data: logRow, error: logError } = await supabase
@@ -246,6 +254,8 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+
+    revalidateAuditions([row.id]);
 
     const { data: logRow, error: logError } = await supabase
       .from("admin_actions")

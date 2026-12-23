@@ -4,6 +4,8 @@ import { sanitizeProfileBody, validateAgeFields } from "@/lib/profile";
 import { profileWriteSchema } from "@/lib/profile/form";
 import { profilePhotoWriteError } from "@/lib/profile/photo-write";
 
+export const maxDuration = 30;
+
 /**
  * 만 14세 미만 차단은 **서버에서** 해야 한다 — 온보딩·프로필 폼은 이 라우트로 직접
  * POST/PUT 하므로 클라이언트 zod 만으로는 우회된다(개인정보 보호법 제22조의2).

@@ -4,6 +4,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service";
 import { withAccountFileOperation } from "@/lib/account/file-lifecycle";
 import { hasMaterialSignature, materialFileError, MATERIAL_BUCKET, MATERIAL_COLUMNS, MATERIAL_TYPES, MAX_MATERIAL_BYTES } from "@/lib/materials/files";
 
+export const maxDuration = 30;
+
 export const runtime = "nodejs";
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 

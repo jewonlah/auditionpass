@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { revalidateAuditions } from "@/lib/audition/invalidate";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 import { fetchQueueItems } from "@/lib/admin/queue";
+
+export const maxDuration = 30;
 
 // 일괄 액션은 "이 출처의 SAFE 후보 게시 승인"만 (39 §3).
 // 서버 강제 조건: 신뢰 출처(티어 A/B 근사 = trusted_sources) + 최근 승인율 90%+(표본 10건 이상,
@@ -158,6 +161,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `일괄 승인 실패: ${updateError.message}` }, { status: 500 });
     }
     const updatedIds = new Set((updated ?? []).map((u) => u.id));
+    revalidateAuditions([...updatedIds]);
 
     // 건별 로그 (건별 undo 가능)
     const { error: logError } = await supabase.from("admin_actions").insert(

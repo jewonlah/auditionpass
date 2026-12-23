@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 
+export const maxDuration = 30;
+
 // 소스 후보(source_candidates) 검수 API — 020 마이그레이션의 ai_* 컬럼을 함께 노출한다.
 // AI 판정은 제안일 뿐이고, status 변경은 이 엔드포인트(=사람의 클릭)로만 일어난다.
 

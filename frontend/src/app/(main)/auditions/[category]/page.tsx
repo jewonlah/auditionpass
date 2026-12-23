@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories";
 import { serializeJsonLd } from "@/lib/seo/jsonld";
-import { getInitialAuditions } from "../page";
+import { getInitialAuditions } from "@/lib/audition/list";
 import { AuditionsClient } from "../AuditionsClient";
 import { parseAuditionsSearchParams } from "@/lib/audition/searchParams";
 
@@ -67,22 +66,15 @@ export default async function CategoryLandingPage({
   const found = getCategoryBySlug(category);
   if (!found) notFound();
 
-  // 공개 공고는 로그인 세션 없이 조회한다.
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
   const query = await searchParams;
   const { filter, q } = parseAuditionsSearchParams(query);
   const sort = query.sort === "latest" ? "latest" : "deadline";
-  const items = await getInitialAuditions(
+  const items = await getInitialAuditions(q, {
     filter,
-    q,
-    CATEGORY_LIMIT,
-    supabase,
+    category: found.genre,
     sort,
-    found.genre,
-  );
+    limit: CATEGORY_LIMIT,
+  });
 
   const jsonLd = {
     "@context": "https://schema.org",

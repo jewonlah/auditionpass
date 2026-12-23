@@ -3,6 +3,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { todayKST } from "@/lib/utils";
 import { categoryFilter } from "@/lib/audition/filters";
 
+export const maxDuration = 30;
+
 /**
  * GET /api/onboarding/recommended?genres=배우,모델
  *

@@ -4,6 +4,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service";
 import { buildDeletionPlan, type DeletionStep } from "@/lib/account/deletion-plan";
 import { beginAccountFileDeletion } from "@/lib/account/file-lifecycle";
 
+export const maxDuration = 30;
+
 /**
  * POST /api/account/delete — 회원 탈퇴 (자기서비스).
  *

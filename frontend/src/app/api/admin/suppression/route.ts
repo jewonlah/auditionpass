@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidateAuditions } from "@/lib/audition/invalidate";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
+
+export const maxDuration = 30;
 
 // suppression 긴급 차단 (R1b, 39 §1 ④ · 36 §4)
 // POST: 차단 등록 + 매칭 활성 공고 즉시 게시중지(sweep) + 액션 로그.
@@ -120,6 +123,7 @@ export async function POST(req: Request) {
         .in("review_status", ["auto", "approved"]);
       if (demoteError) sweepErrors.push(demoteError.message);
     }
+    revalidateAuditions([...swept]);
     const sweptCount = swept.size;
 
     await supabase.from("admin_actions").insert({
