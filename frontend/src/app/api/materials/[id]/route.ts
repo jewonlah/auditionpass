@@ -4,6 +4,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service";
 import { withAccountFileOperation } from "@/lib/account/file-lifecycle";
 import { MATERIAL_BUCKET } from "@/lib/materials/files";
 
+export const maxDuration = 30;
+
 type Context = { params: Promise<{ id: string }> };
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
 

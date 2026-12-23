@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { unstable_cache } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { Reveal } from "@/components/landing/Reveal";
@@ -43,7 +44,8 @@ const ORGANIZATION_JSON_LD = {
  * 데이터 규칙: 화면의 숫자는 전부 DB 실측. 실측이 없는 것(지역 분포 등)은
  * 만들어 넣지 않고 뺀다. 3컷 일러스트만 예시 데이터임이 자명한 제품 그림.
  *
- * 서버 컴포넌트 + ISR — 크롤러가 실공고와 내부 링크를 그대로 받아간다.
+ * 서버 컴포넌트 — 크롤러가 실공고와 내부 링크를 그대로 받아간다. 로그인 확인(cookies) 때문에
+ * 페이지는 요청마다 렌더되고, DB 조회 결과만 unstable_cache 로 15분 캐시한다.
  */
 export const revalidate = 900;
 
@@ -74,7 +76,7 @@ async function getData(): Promise<{ cards: Card[]; stats: Stats; cats: Cat[] }> 
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
   // 첫 화면 공고: 마감이 남아 있고 원클릭 되는 것 우선, 최신순.
-  const { data: rows } = await sb
+  const { data: rows, error: rowsError } = await sb
     .from("public_auditions")
     .select("id,title,company,category,genre,deadline,apply_type,application_ready")
     .eq("is_active", true)
@@ -98,6 +100,10 @@ async function getData(): Promise<{ cards: Card[]; stats: Stats; cats: Cat[] }> 
       .limit(5000),
   ]);
 
+  // 실패를 "0건"으로 캐시하지 않는다.
+  const failed = rowsError ?? activeR.error ?? todayR.error ?? oneclickR.error ?? catR.error;
+  if (failed) throw new Error("랜딩 데이터를 불러오지 못했습니다.", { cause: failed });
+
   // 분야 칩은 이름만이 아니라 건수까지 실측으로 단다.
   const counts = new Map<string, number>();
   for (const r of catR.data ?? []) {
@@ -119,6 +125,11 @@ async function getData(): Promise<{ cards: Card[]; stats: Stats; cats: Cat[] }> 
     cats,
   };
 }
+
+const getCachedData = unstable_cache(getData, ["landing-data"], {
+  revalidate: 900,
+  tags: ["auditions"],
+});
 
 function dday(deadline: string | null): { label: string; urgent: boolean } {
   const d = getDday(deadline);
@@ -209,7 +220,11 @@ export default async function LandingPage() {
   } = await supabase.auth.getUser();
   if (user) redirect("/home");
 
-  const { cards, stats, cats } = await getData();
+  // DB 가 죽어도 랜딩은 뜬다. stats 가 null 이면 숫자 자리를 숨긴다(가짜 0 금지).
+  const { cards, stats, cats } = await getCachedData().catch((error: unknown) => {
+    console.error("[landing] 데이터 조회 실패", error);
+    return { cards: [] as Card[], stats: null, cats: [] as Cat[] };
+  });
   const stack = cards.slice(0, 3); // 히어로 카드 스택
   const grid = cards.slice(3, 12); // 오늘의 공고 그리드
   const nf = new Intl.NumberFormat("ko-KR");
@@ -339,18 +354,22 @@ export default async function LandingPage() {
 
             {/* 근거는 숫자로. 형용사는 쓰지 않는다. */}
             <div className="mt-9 flex gap-10 border-t border-[#D9CEBE] pt-7 sm:gap-12">
-              <div>
-                <p className="text-[30px] font-black tracking-[-0.03em] tabular-nums sm:text-[32px]">
-                  <StatCount value={stats.active} />
-                </p>
-                <p className="mt-1 text-[12.5px] font-medium text-[#57524A]">진행 중인 공고</p>
-              </div>
-              <div>
-                <p className="text-[30px] font-black tracking-[-0.03em] text-[#F0330F] tabular-nums sm:text-[32px]">
-                  <StatCount value={stats.today} />
-                </p>
-                <p className="mt-1 text-[12.5px] font-medium text-[#57524A]">오늘 새로 올라온 공고</p>
-              </div>
+              {stats && (
+                <>
+                  <div>
+                    <p className="text-[30px] font-black tracking-[-0.03em] tabular-nums sm:text-[32px]">
+                      <StatCount value={stats.active} />
+                    </p>
+                    <p className="mt-1 text-[12.5px] font-medium text-[#57524A]">진행 중인 공고</p>
+                  </div>
+                  <div>
+                    <p className="text-[30px] font-black tracking-[-0.03em] text-[#F0330F] tabular-nums sm:text-[32px]">
+                      <StatCount value={stats.today} />
+                    </p>
+                    <p className="mt-1 text-[12.5px] font-medium text-[#57524A]">오늘 새로 올라온 공고</p>
+                  </div>
+                </>
+              )}
               <div>
                 <p className="text-[30px] font-black tracking-[-0.03em] tabular-nums sm:text-[32px]">0원</p>
                 <p className="mt-1 text-[12.5px] font-medium text-[#57524A]">지금은 전부 무료</p>
@@ -447,7 +466,7 @@ export default async function LandingPage() {
                 href="/auditions"
                 className="rounded-full bg-[#141110] px-4 py-2 text-[13px] font-bold text-[#F7F4EF]"
               >
-                전체 {nf.format(stats.active)}
+                전체{stats && ` ${nf.format(stats.active)}`}
               </Link>
               {cats.map((c) => (
                 <Link
@@ -466,9 +485,11 @@ export default async function LandingPage() {
               <h2 className="text-[24px] font-black tracking-[-0.04em] sm:text-[30px]">
                 오늘 올라온 공고
               </h2>
-              <span className="ml-3.5 text-[15px] font-black text-[#F0330F] tabular-nums">
-                {nf.format(stats.today)}건
-              </span>
+              {stats && (
+                <span className="ml-3.5 text-[15px] font-black text-[#F0330F] tabular-nums">
+                  {nf.format(stats.today)}건
+                </span>
+              )}
               <span className="ml-auto hidden text-[13.5px] font-medium text-[#57524A] sm:block">
                 마감 임박순
               </span>
@@ -489,7 +510,7 @@ export default async function LandingPage() {
                 href="/auditions"
                 className="group inline-flex items-center gap-3 rounded-full bg-[#141110] px-7 py-3.5 text-[15px] font-bold text-[#F7F4EF] transition-transform duration-500 active:scale-[0.98]"
               >
-                공고 {nf.format(stats.active)}건 전체 보기
+                {stats ? `공고 ${nf.format(stats.active)}건 전체 보기` : "공고 전체 보기"}
                 <svg viewBox="0 0 16 16" className="size-3.5" fill="none" aria-hidden>
                   <path d="M2.5 8h11M9 3.5L13.5 8 9 12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -754,7 +775,14 @@ export default async function LandingPage() {
         <div className="relative mx-auto max-w-6xl px-5 pt-20 md:pt-24">
           <Reveal>
             <h2 className="text-[34px] leading-[1.14] font-black tracking-[-0.05em] sm:text-[48px]">
-              지금도 <span className="text-[#F0330F]">{nf.format(stats.active)}건</span>이
+              지금도{" "}
+              {stats ? (
+                <>
+                  <span className="text-[#F0330F]">{nf.format(stats.active)}건</span>이
+                </>
+              ) : (
+                "공고가"
+              )}
               <br />
               열려 있습니다
             </h2>

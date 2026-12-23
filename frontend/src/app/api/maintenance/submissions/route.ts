@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service";
+
+export const maxDuration = 30;
 export async function GET(req: Request) {
   const expected = process.env.CRON_SECRET ? `Bearer ${process.env.CRON_SECRET}` : "";
   const actual = req.headers.get("authorization") ?? "";

@@ -3,6 +3,8 @@ import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 import { fetchQueueItems } from "@/lib/admin/queue";
 
+export const maxDuration = 30;
+
 export async function GET() {
   try {
     const admin = await getAdminEmail();

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { revalidateAuditions } from "@/lib/audition/invalidate";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 import { syncReportsCount } from "@/lib/admin/reportsCount";
+
+export const maxDuration = 30;
 
 // 원클릭 차단을 풀기 전, 같은 공고에 아직 처리되지 않은 다른 심각 신고가 없는지 본다.
 // 신고가 여러 건일 때 그중 하나만 반려하고 차단을 풀면, 미해결 심각 신고를 남긴 채
@@ -126,6 +129,7 @@ export async function POST(req: Request) {
       if (error) {
         return NextResponse.json({ error: `해제 실패: ${error.message}` }, { status: 500 });
       }
+      revalidateAuditions([report.audition_id]);
       await supabase.from("admin_actions").insert({
         actor_email: admin,
         action: "undo",
@@ -224,15 +228,17 @@ export async function POST(req: Request) {
         handled_at: new Date().toISOString(),
       })
       .eq("id", report.id);
+    // 유지(반려) 처리로 유효 신고가 줄면 신뢰 배지도 함께 회복되어야 한다
+    if (!statusError) await syncReportsCount(supabase, report.audition_id);
+    // 위에서 공고를 이미 바꿨을 수 있어 신고 상태 저장이 실패해도 캐시는 비운다
+    revalidateAuditions([report.audition_id]);
+
     if (statusError) {
       return NextResponse.json(
         { error: `신고 상태 저장 실패: ${statusError.message}` },
         { status: 500 }
       );
     }
-
-    // 유지(반려) 처리로 유효 신고가 줄면 신뢰 배지도 함께 회복되어야 한다
-    await syncReportsCount(supabase, report.audition_id);
 
     return NextResponse.json({ success: true, actionLabel });
   } catch (error) {

@@ -10,6 +10,15 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV,
   },
+  async headers() {
+    // sitemap.ts 는 force-dynamic 을 유지하고, DB 조회 빈도만 CDN 에서 줄인다.
+    return [
+      {
+        source: "/sitemap.xml",
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=86400" }],
+      },
+    ];
+  },
   async redirects() {
     // 라우트 정비 (R1.1) — 12_ia-userflows §1.3 매핑표 기준
     return [

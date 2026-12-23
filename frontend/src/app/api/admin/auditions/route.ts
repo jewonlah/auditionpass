@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getAdminEmail } from "@/lib/admin/auth";
 import { createAdminServiceClient } from "@/lib/admin/service";
 
+export const maxDuration = 30;
+
 // 공고 검색 (R1b 긴급 조치 표면): 제목/이메일/출처로 찾아서 게시중지·격리.
 export async function GET(req: Request) {
   try {

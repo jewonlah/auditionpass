@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 
+export const maxDuration = 30;
+
 export async function GET() {
   try {
     const supabase = await createServerClient();

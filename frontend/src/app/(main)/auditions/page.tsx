@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
-import { createServerClient } from "@/lib/supabase/server";
 import { parseAuditionsSearchParams } from "@/lib/audition/searchParams";
-import { fetchAuditions } from "@/lib/audition/query";
+import { getInitialAuditions } from "@/lib/audition/list";
 import { CATEGORIES } from "@/lib/categories";
 import { AuditionsClient } from "./AuditionsClient";
-import type { Audition } from "@/types";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.auditionpass.co.kr";
@@ -39,28 +36,6 @@ export function generateMetadata(): Metadata {
   };
 }
 
-/**
- * 탐색 리스트 첫 페이지 서버 페치 — SSR 전환(F7+F9).
- *
- * apply_email은 select 자체에서 제외한다(오디션 상세 `getAudition`과 동일 원칙 — 36 §4,
- * `AUDITION_LIST_COLUMNS`는 클라이언트 fetch(AuditionsClient)와 공유하는 단일 소스).
- * apply_email:null은 타입(Audition)을 맞추기 위한 표기일 뿐, 실제로 DB에서 가져오지도
- * 않는다 — 초기 HTML/RSC 페이로드는 크롤러가 그대로 읽어가는 층이라 노출 표면이 크다.
- */
-export async function getInitialAuditions(
-  filter: string,
-  q: string,
-  limit: number = PAGE_SIZE,
-  // 카테고리 랜딩(`[category]/page.tsx`)은 쿠키 없는 anon 클라이언트를 넘겨 ISR을 유지한다.
-  // cookies()를 쓰는 createServerClient()는 라우트를 강제로 Dynamic으로 만든다(D3).
-  supabaseClient?: SupabaseClient,
-  sort: "deadline" | "latest" = "deadline",
-  category?: string,
-): Promise<Audition[]> {
-  const supabase = supabaseClient ?? (await createServerClient());
-  return fetchAuditions(supabase, { filter, search: q, limit, sort, category });
-}
-
 export default async function AuditionsPage({
   searchParams,
 }: {
@@ -69,7 +44,7 @@ export default async function AuditionsPage({
   const params = await searchParams;
   const { filter, q } = parseAuditionsSearchParams(params);
   const sort = params.sort === "latest" ? "latest" : "deadline";
-  const initialItems = await getInitialAuditions(filter, q, PAGE_SIZE, undefined, sort);
+  const initialItems = await getInitialAuditions(q, { filter, sort, limit: PAGE_SIZE });
 
   return (
     <>

@@ -5,6 +5,8 @@ import { getMissingFields } from "@/lib/profile";
 import { getApplicationReadiness } from "@/lib/apply/gate";
 import type { Profile } from "@/types";
 
+export const maxDuration = 30;
+
 export async function GET(req: Request) {
   try {
     const supabase = await createServerClient();
